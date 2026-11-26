@@ -57,6 +57,14 @@ export const MODELS = {
 // AI 產生人名對照表用的文字模型：依序嘗試，前面的忙碌或下架就換下一個
 // （2026-11-19 官方模型頁皆為正式版）
 export const GLOSSARY_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+// 各模型的「思考程度」：列人名表不需要深思，想太久會超過 30 秒逾時
+// （2026-11-26 實測：3.8-flash、3.6-flash 用預設都等滿 30 秒沒回應，預設最低的 lite 7 秒完成）
+// ⚠️ 3.8-flash 不支援 MINIMAL（官方 thinking 文件），設了會報錯而且不會換備援，只能用 LOW
+export const GLOSSARY_THINKING = {
+  'gemini-3.8-flash':      'LOW',
+  'gemini-3.6-flash':      'MINIMAL',
+  'gemini-3.5-flash-lite': 'MINIMAL',
+};
 export const USD_TWD        = 32;
 export const STABLE_FLUSH_MS        = 1600;
 export const PUNCT_FLUSH_MS         = 700;

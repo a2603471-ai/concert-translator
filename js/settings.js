@@ -1,8 +1,8 @@
 // 設定畫面：讀寫 localStorage、藝人快速設定、折疊區塊
 
-import { S, $ } from './state.js?v=13';
-import { MAMAMOO_GLOSSARY, SUPERJUNIOR_GLOSSARY, DEFAULT_SYS_PROMPT, CAPTION_HISTORY_VERSION } from './config.js?v=13';
-import { updateHistSlotVisibility } from './captions.js?v=13';
+import { S, $ } from './state.js?v=14';
+import { MAMAMOO_GLOSSARY, SUPERJUNIOR_GLOSSARY, DEFAULT_SYS_PROMPT, CAPTION_HISTORY_VERSION } from './config.js?v=14';
+import { updateHistSlotVisibility } from './captions.js?v=14';
 
 // ── Artist presets ────────────────────────────────────────────────────────
 function loadUserArtists() {

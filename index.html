@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>🎤 演唱會即時翻譯</title>
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
 <div class="container">
@@ -149,12 +149,13 @@
             <label>翻譯模型</label>
             <select id="modelChoice">
               <option value="translate" selected>翻譯專用（建議）</option>
+              <option value="translate35">翻譯專用舊版（3.5）</option>
               <option value="live">通用備援版</option>
             </select>
           </div>
         </div>
         <div class="toggle-desc" style="margin-top:-6px; margin-bottom:8px;">
-          翻譯專用模型還是預覽版，若哪天連不上（顯示模型不存在），改選「通用備援版」再試。備援版靠提示詞翻譯，偶爾可能會回話而不是翻譯。
+          若「翻譯專用」連不上（顯示模型不存在），先改選「翻譯專用舊版」，再不行改選「通用備援版」。舊版是預覽版，之後可能下架；備援版靠提示詞翻譯，偶爾可能會回話而不是翻譯。
         </div>
 
         <hr class="card-divider">
@@ -214,6 +215,6 @@
     背景有大聲音樂時準確度可能下降。
   </div>
 </div>
-<script type="module" src="js/main.js?v=13"></script>
+<script type="module" src="js/main.js?v=14"></script>
 </body>
 </html>

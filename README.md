@@ -1,6 +1,6 @@
 # 演唱會即時翻譯
 
-手機開網頁就能用的演唱會即時翻譯：用麥克風收現場語音，透過 Gemini Live API（`gemini-3.5-live-translate-preview`）即時翻譯成中文字幕。
+手機開網頁就能用的演唱會即時翻譯：用麥克風收現場語音，透過 Gemini Live API（`gemini-4-live-translate`；進階設定可切回舊版 `gemini-3.5-live-translate-preview`）即時翻譯成中文字幕。
 
 - 線上網址：https://a2603471-ai.github.io/concert-translator/
 - 純前端，Gemini API Key 由使用者自行輸入、存在瀏覽器本機（不會存進程式碼或上傳）

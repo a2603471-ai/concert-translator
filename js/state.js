@@ -40,7 +40,7 @@ export const S = {
   // 逐字稿、熱切換
   transcriptLog:     [],   // { time, orig, trans }
   transcriptDate:    '',
-  modelKey:          'translate',   // 'translate' 或備援 'live'，見 config.js MODELS
+  modelKey:          'translate',   // 'translate'、舊版 'translate35' 或備援 'live'，見 config.js MODELS
   hotswapTimer:      null,
   hotswapIntervalMs: 0,
   currentAi:         null,

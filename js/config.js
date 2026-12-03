@@ -49,9 +49,12 @@ ${MAMAMOO_GLOSSARY}
 </rules>`;
 
 // 翻譯模型（費率來源：ai.google.dev/gemini-api/docs/pricing，2026-11-19 查證；USD／每百萬 token）
-// translate：翻譯專用（預覽版）；live：通用正式版，預覽版不能用時的備援，靠提示詞翻譯
+// translate：翻譯專用新版（Gemini 4，2026-12-03 換上）；translate35：上一代翻譯專用（預覽版），新版連不上時手動切回
+// live：通用正式版，翻譯專用都不能用時的備援，靠提示詞翻譯
+// （2026-12-03 查價目頁：4 Live Translate 與 3.5 費率相同）
 export const MODELS = {
-  translate: { id: 'gemini-3.5-live-translate-preview', inPerM: 3.50, outPerM: 21.00, perMinUsd: 0.0368 },
+  translate:   { id: 'gemini-4-live-translate',           inPerM: 3.50, outPerM: 21.00, perMinUsd: 0.0368 },
+  translate35: { id: 'gemini-3.5-live-translate-preview', inPerM: 3.50, outPerM: 21.00, perMinUsd: 0.0368 },
   live:      { id: 'gemini-3.8-live',                   inPerM: 3.00, outPerM: 12.00, perMinUsd: 0.023  },
 };
 // AI 產生人名對照表用的文字模型：依序嘗試，前面的忙碌或下架就換下一個

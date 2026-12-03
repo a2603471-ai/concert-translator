@@ -2,8 +2,8 @@
 // 產生結果只填進輸入框，使用者核對、修改後按「儲存」才會生效
 
 import { GoogleGenAI } from 'https://esm.sh/@google/genai@2.32.0';
-import { $ } from './state.js?v=13';
-import { GLOSSARY_MODELS, GLOSSARY_THINKING } from './config.js?v=13';
+import { $ } from './state.js?v=14';
+import { GLOSSARY_MODELS, GLOSSARY_THINKING } from './config.js?v=14';
 
 const buildPrompt = name =>
 `請列出藝人／團體「${name}」的成員人名對照表，給演唱會即時翻譯使用。

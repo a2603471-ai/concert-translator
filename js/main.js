@@ -1,14 +1,14 @@
 // 進入點：開始／停止翻譯
 
 import { GoogleGenAI } from 'https://esm.sh/@google/genai@2.32.0';
-import { S, $, setStatus, showError, hideError } from './state.js?v=14';
-import { BACKUP_MODEL_PREFIX } from './config.js?v=14';
-import './glossary-ai.js?v=14';
-import { initSettings } from './settings.js?v=14';
-import { clearAllHistory, initCaptionPrefs, loadUnsavedTranscript, logPendingCaption } from './captions.js?v=14';
-import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=14';
-import { connectSession, hotswapReconnect } from './connection.js?v=14';
-import { stopMic } from './mic.js?v=14';
+import { S, $, setStatus, showError, hideError } from './state.js?v=15';
+import { BACKUP_MODEL_PREFIX } from './config.js?v=15';
+import './glossary-ai.js?v=15';
+import { initSettings } from './settings.js?v=15';
+import { clearAllHistory, initCaptionPrefs, loadUnsavedTranscript, logPendingCaption } from './captions.js?v=15';
+import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=15';
+import { connectSession, hotswapReconnect } from './connection.js?v=15';
+import { stopMic } from './mic.js?v=15';
 
 function showDownloadBtn(label) {
   $('downloadBtn').style.display = 'block';

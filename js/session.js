@@ -1,10 +1,10 @@
 // 翻譯進行中：處理伺服器訊息、費用計算、狀態燈號、防螢幕熄滅
 // （建立連線與斷線重連在 connection.js）
 
-import { S, $, setStatus, showError } from './state.js?v=14';
-import { MODELS, USD_TWD } from './config.js?v=14';
-import { isPunctEnd, scheduleSegmentFlush, flushSegment, updateImmediateCaption } from './captions.js?v=14';
-import { ensureMic } from './mic.js?v=14';
+import { S, $, setStatus, showError } from './state.js?v=15';
+import { MODELS, USD_TWD } from './config.js?v=15';
+import { isPunctEnd, scheduleSegmentFlush, flushSegment, updateImmediateCaption } from './captions.js?v=15';
+import { ensureMic } from './mic.js?v=15';
 
 // ── 狀態燈號 ──────────────────────────────────────────────────────────────
 function updateStatusLights() {
@@ -34,16 +34,16 @@ function refreshCost() {
   const mm   = String(Math.floor(secs / 60)).padStart(2, '0');
   const ss   = String(secs % 60).padStart(2, '0');
 
+  // 2026-12-05 實測：Google 回報的 token 只有幾十個（1 分鐘應約 1,500），
+  // 官方價目頁寫翻譯模型照聲音長度計費（每秒 25 token）。
+  // 所以費用以「翻譯時間」估算為準，回報的 token 只當參考；兩者取高，寧可估高不估低
   const m = MODELS[S.modelKey] || MODELS.translate;
-  let costStr;
-  if (S.totalInputTok + S.totalOutputTok > 0) {
-    const usd = (S.totalInputTok / 1e6) * m.inPerM + (S.totalOutputTok / 1e6) * m.outPerM;
-    S.currentCostTwd = usd * USD_TWD;
-    costStr = `${mm}:${ss} ｜ ${(S.totalInputTok + S.totalOutputTok).toLocaleString()} tokens ≈ NT$${S.currentCostTwd.toFixed(4)}`;
-  } else {
-    S.currentCostTwd = secs / 60 * m.perMinUsd * USD_TWD;
-    costStr = `${mm}:${ss} ｜ 付費估算 ≈ NT$${S.currentCostTwd.toFixed(4)}`;
-  }
+  const tokTotal  = S.totalInputTok + S.totalOutputTok;
+  const tokenTwd  = ((S.totalInputTok / 1e6) * m.inPerM + (S.totalOutputTok / 1e6) * m.outPerM) * USD_TWD;
+  const minuteTwd = secs / 60 * m.perMinUsd * USD_TWD;
+  S.currentCostTwd = Math.max(tokenTwd, minuteTwd);
+  let costStr = `${mm}:${ss} ｜ 付費估算 ≈ NT$${S.currentCostTwd.toFixed(2)}`;
+  if (tokTotal > 0) costStr += `（Google 回報 ${tokTotal.toLocaleString()} tokens）`;
   $('costDisplay').textContent = costStr;
   updateStatusLights();
   enforceCostLimit();

@@ -1,8 +1,8 @@
 // 設定畫面：讀寫 localStorage、藝人快速設定、折疊區塊
 
-import { S, $ } from './state.js?v=14';
-import { MAMAMOO_GLOSSARY, SUPERJUNIOR_GLOSSARY, DEFAULT_SYS_PROMPT, CAPTION_HISTORY_VERSION } from './config.js?v=14';
-import { updateHistSlotVisibility } from './captions.js?v=14';
+import { S, $ } from './state.js?v=15';
+import { MAMAMOO_GLOSSARY, SUPERJUNIOR_GLOSSARY, DEFAULT_SYS_PROMPT, CAPTION_HISTORY_VERSION } from './config.js?v=15';
+import { updateHistSlotVisibility } from './captions.js?v=15';
 
 // ── Artist presets ────────────────────────────────────────────────────────
 function loadUserArtists() {
@@ -97,7 +97,12 @@ export function initSettings() {
   $('sysPrompt').value = savedPrompt ?? DEFAULT_SYS_PROMPT;
   $('aiSegment').checked = savedSeg;
   if (savedNoise        != null) $('noiseSuppression').value = savedNoise;
-  if (savedLimit        != null) $('costLimit').value = savedLimit;
+  // 舊版選項 5／10／30 已拿掉（v15 費用算對後，NT$10 約 8 分鐘就會停）；
+  // 存的是舊值就清掉，改用預設 NT$200，避免選單變空白、上限失效
+  if (savedLimit != null) {
+    if ([...$('costLimit').options].some(o => o.value === savedLimit)) $('costLimit').value = savedLimit;
+    else localStorage.removeItem('cost_limit_twd');
+  }
   if (savedHold         != null) $('captionHold').value = savedHold;
   if (savedSrcLang      != null) $('sourceLang').value = savedSrcLang;
   if (savedHotswap      != null) $('hotswapInterval').value = savedHotswap;

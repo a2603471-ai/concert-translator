@@ -84,3 +84,9 @@ export const BACKUP_MODEL_PREFIX = target =>
 - 聽到音樂、歡呼或聽不清楚時保持安靜
 
 `;
+
+// 來源語言：Google 不接受「指定聽寫語言」（2026-12-05 實測選韓文直接連不上；
+// 官方文件聽寫設定只能給空白、語言由模型自動判斷），所以改成提示詞第一句提醒
+const SOURCE_NAMES = { ja: '日文', ko: '韓文', en: '英文', 'zh-Hans': '簡體中文' };
+export const SOURCE_LANG_HINT = source =>
+  SOURCE_NAMES[source] ? `講者主要說${SOURCE_NAMES[source]}。\n\n` : '';

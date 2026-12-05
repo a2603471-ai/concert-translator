@@ -1,10 +1,10 @@
 // 翻譯進行中：處理伺服器訊息、費用計算、狀態燈號、防螢幕熄滅
 // （建立連線與斷線重連在 connection.js）
 
-import { S, $, setStatus, showError } from './state.js?v=15';
-import { MODELS, USD_TWD } from './config.js?v=15';
-import { isPunctEnd, scheduleSegmentFlush, flushSegment, updateImmediateCaption } from './captions.js?v=15';
-import { ensureMic } from './mic.js?v=15';
+import { S, $, setStatus, showError } from './state.js?v=16';
+import { MODELS, USD_TWD } from './config.js?v=16';
+import { isPunctEnd, scheduleSegmentFlush, flushSegment, updateImmediateCaption } from './captions.js?v=16';
+import { ensureMic } from './mic.js?v=16';
 
 // ── 狀態燈號 ──────────────────────────────────────────────────────────────
 function updateStatusLights() {

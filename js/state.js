@@ -40,6 +40,7 @@ export const S = {
   // 逐字稿、熱切換
   transcriptLog:     [],   // { time, orig, trans }
   transcriptDate:    '',
+  targetLang:        'zh-Hant',
   modelKey:          'translate',   // 'translate'、舊版 'translate35' 或備援 'live'，見 config.js MODELS
   hotswapTimer:      null,
   hotswapIntervalMs: 0,
@@ -53,6 +54,7 @@ export const S = {
   extendedOff:       false,  // 模型不支援延長對話設定時改 true
   resumeHandle:      null,   // 伺服器給的接續碼
   reconnectAttempts: 0,
+  pausedAt:          0,      // 重連失敗暫停的時間點；0 = 沒有暫停
   lastErrorMsg:      '',
 
   lastArtistValue: '__MAMAMOO__',

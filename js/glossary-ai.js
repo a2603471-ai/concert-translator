@@ -2,8 +2,8 @@
 // 產生結果只填進輸入框，使用者核對、修改後按「儲存」才會生效
 
 import { GoogleGenAI } from 'https://esm.sh/@google/genai@2.32.0';
-import { $ } from './state.js?v=16';
-import { GLOSSARY_MODELS, GLOSSARY_THINKING } from './config.js?v=16';
+import { $ } from './state.js?v=17';
+import { GLOSSARY_MODELS, GLOSSARY_THINKING } from './config.js?v=17';
 
 const buildPrompt = name =>
 `請列出藝人／團體「${name}」的成員人名對照表，給演唱會即時翻譯使用。
@@ -43,13 +43,15 @@ async function callWithTimeout(ai, model, contents) {
   }
 }
 
+// 回傳 { res, isLastResort }：isLastResort = 前面的模型都不能用，由最後備援產生
 export async function generateWithFallback(ai, contents, note) {
   let lastErr;
   for (const [i, model] of GLOSSARY_MODELS.entries()) {
     if (i > 0) note.textContent = `主要模型忙碌，改用備用模型（${i}/${GLOSSARY_MODELS.length - 1}）…`;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return await callWithTimeout(ai, model, contents);
+        const res = await callWithTimeout(ai, model, contents);
+        return { res, isLastResort: i === GLOSSARY_MODELS.length - 1 };
       } catch (err) {
         lastErr = err;
         if (isMissing(err) || err.message === TIMEOUT_MSG) break;  // 下架或逾時：直接換下一個
@@ -73,6 +75,7 @@ window.generateGlossary = async function() {
 
   btn.disabled = true;
   btn.textContent = '⏳ 產生中…';
+  note.classList.remove('note-warn');
   note.textContent = '通常 10～30 秒；模型忙碌時會自動換備用模型';
   const started = Date.now();
   const ticker  = setInterval(() => {
@@ -80,14 +83,17 @@ window.generateGlossary = async function() {
   }, 1000);
   try {
     const ai   = new GoogleGenAI({ apiKey });
-    const res  = await generateWithFallback(ai, buildPrompt(name), note);
+    const { res, isLastResort } = await generateWithFallback(ai, buildPrompt(name), note);
     const text = (res.text || '').trim();
     if (!text || text.includes('查無此藝人')) {
       note.textContent = `AI 不認識「${name}」，請手動填寫對照表`;
       return;
     }
     $('newArtistGlossary').value = text;
-    note.textContent = '✅ 已產生。AI 可能寫錯譯名，請逐行核對（標「待確認」的特別注意），沒問題再按儲存';
+    note.classList.toggle('note-warn', isLastResort);
+    note.textContent = isLastResort
+      ? '⚠️ 這份由備援模型產生，譯名較容易出錯。請每一行都查證後再按儲存，或過幾分鐘重新產生'
+      : '✅ 已產生。AI 可能寫錯譯名，請逐行核對（標「待確認」的特別注意），沒問題再按儲存';
   } catch (err) {
     note.textContent = isBusy(err)
       ? 'Google 的 AI 模型目前都很忙或沒有回應，請過幾分鐘再按一次，或先手動填寫'

@@ -18,6 +18,7 @@
 | `tools/bump_version.py` | 統一更新快取版本號 |
 | `js/mic.js` | 麥克風收音與轉檔 |
 | `js/captions.js` | 字幕顯示、逐字稿 |
+| `js/clean-text.js` | 字幕清理：去句號、中國用語換成台灣用語 |
 | `js/settings.js` | 設定畫面、藝人快速設定 |
 | `js/config.js` | 固定設定：人名對照表、預設提示詞、費率、模型名稱 |
 | `js/state.js` | 各檔共用的執行狀態 |
@@ -25,7 +26,7 @@
 ## 部署
 
 靜態頁面，GitHub Pages 直接讀 `index.html`，`git push` 後幾分鐘內自動更新。
-改了 css／js 時，推上去前執行 `python tools/bump_version.py <新數字>`（目前是 10），
+改了 css／js 時，推上去前執行 `python tools/bump_version.py <新數字>`（目前是 17），
 一次把 `index.html` 和 js 檔裡所有 `?v=` 版本號換新，避免手機讀到「新舊混雜」的快取檔而整頁打不開。
 **不要手動只改其中幾個**：同一個 js 檔的引用路徑必須一字不差，否則瀏覽器會把它載入兩次。
 

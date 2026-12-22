@@ -84,6 +84,7 @@
     .btn { width: 100%; padding: 17px; border-radius: 14px; border: none; font-size: 1.15rem; font-weight: 700; cursor: pointer; margin-bottom: 8px; }
     .btn-start    { background: #30d158; color: #000; }
     .btn-stop     { background: #ff453a; color: #fff; }
+    .btn-resume   { background: #30d158; color: #000; font-size: 1.6rem; padding: 34px 17px; margin: 16px 0 0; }
     .btn-download { background: #1c1c1e; color: #0a84ff; border: 1px solid #0a84ff; font-size: 0.95rem; padding: 13px; }
 
     .status { text-align: center; padding: 8px 0 2px; font-size: 0.85rem; color: #666; }
@@ -161,6 +162,7 @@
 
     .tip { background: #1c1c1e; border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 0.82rem; color: #666; line-height: 1.6; }
     .tip strong { color: #888; }
+    #aiGlossaryNote.note-warn { color: #ff453a !important; font-weight: 700; }   /* 蓋過 index.html 的行內灰色 */
     .helper { font-size: 0.78rem; color: #555; text-align: center; margin-top: 12px; line-height: 1.6; }
     .helper a { color: #0a84ff; text-decoration: none; }
     .api-help-trigger {

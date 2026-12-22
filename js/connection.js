@@ -7,10 +7,10 @@
 // 舊連線事後才送來的訊息、斷線通知、或晚一步才接通，一律忽略並關掉，
 // 避免「新連線已接上，舊連線又把它蓋掉／把翻譯停掉」。
 
-import { S, setStatus, showError } from './state.js?v=16';
-import { MODELS } from './config.js?v=16';
-import { handleMessage } from './session.js?v=16';
-import { startMic, ensureMic } from './mic.js?v=16';
+import { S, $, setStatus, showError } from './state.js?v=17';
+import { MODELS } from './config.js?v=17';
+import { handleMessage } from './session.js?v=17';
+import { startMic, ensureMic } from './mic.js?v=17';
 
 const MAX_RECONNECT    = 10;      // 連續失敗幾次才放棄（約 1 分鐘）
 const SETUP_TIMEOUT_MS = 15000;   // 連線打開後超過這麼久還沒完成設定，視為斷線
@@ -48,6 +48,11 @@ function onCloseFor(id) {
     const reason = e?.reason || S.lastErrorMsg || '';
     S.lastErrorMsg = '';
 
+    // 舊版 3.5 已下架：自動換回新版再連（網路差、Key 錯誤不算，不會誤切）
+    if (!S.setupOk && S.modelKey === 'translate35' && isModelGone(reason)) {
+      switchToNewModel();
+      return;
+    }
     // 第一次連線就在設定階段被拒：多半是模型不支援延長設定 → 退回基本設定再試一次
     if (!S.setupOk && !S.everConnected && !S.extendedOff) {
       S.extendedOff = true;
@@ -68,7 +73,24 @@ function onCloseFor(id) {
 function failAndStop(msg) {
   showError(msg);
   setStatus('連線中斷', 'error');
-  window.stopTranslation();
+  // 曾經連上過：保留這一場，讓使用者按大按鈕接續；從沒連上過就直接停止
+  if (S.everConnected) window.pauseTranslation();
+  else window.stopTranslation();
+}
+
+// Google 對不存在的模型會回「models/xxx is not found for API version…」
+function isModelGone(reason) {
+  return /NOT_FOUND|models?\/\S+ is not found|no longer available/i.test(reason || '');
+}
+
+function switchToNewModel() {
+  S.modelKey = 'translate';
+  $('modelChoice').value = 'translate';
+  localStorage.setItem('model_choice', 'translate');
+  S.extendedOff  = false;
+  S.resumeHandle = null;   // 舊模型的接續碼不能給新模型用
+  showError('舊版 3.5 已經不能用，已自動換回「翻譯專用（建議）」。');
+  reconnect('fallback', false);
 }
 
 // ── 建立連線 ──────────────────────────────────────────────────────────────

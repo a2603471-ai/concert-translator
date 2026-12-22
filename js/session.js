@@ -1,10 +1,11 @@
 // 翻譯進行中：處理伺服器訊息、費用計算、狀態燈號、防螢幕熄滅
 // （建立連線與斷線重連在 connection.js）
 
-import { S, $, setStatus, showError } from './state.js?v=16';
-import { MODELS, USD_TWD } from './config.js?v=16';
-import { isPunctEnd, scheduleSegmentFlush, flushSegment, updateImmediateCaption } from './captions.js?v=16';
-import { ensureMic } from './mic.js?v=16';
+import { S, $, setStatus, showError } from './state.js?v=17';
+import { MODELS, USD_TWD } from './config.js?v=17';
+import { isPunctEnd, scheduleSegmentFlush, flushSegment, updateImmediateCaption } from './captions.js?v=17';
+import { ensureMic } from './mic.js?v=17';
+import { cleanCaption } from './clean-text.js?v=17';
 
 // ── 狀態燈號 ──────────────────────────────────────────────────────────────
 function updateStatusLights() {
@@ -98,10 +99,12 @@ export function handleMessage(message) {
   const content = message.serverContent;
   if (!content) return;
 
+  // 先清理再比對、顯示、存逐字稿；整段只有「。」時清完是空的，不拿來蓋掉畫面上的字幕
+  const outputText = cleanCaption(content.outputTranscription?.text, S.targetLang);
+
   if ($('aiSegment').checked) {
     let contentChanged = false;
     const inputText  = content.inputTranscription?.text;
-    const outputText = content.outputTranscription?.text;
     if (inputText  && inputText  !== S.origBuffer)  { S.origBuffer  = inputText;  S.lastInputAt  = Date.now(); contentChanged = true; }
     if (outputText && outputText !== S.transBuffer) { S.transBuffer = outputText; S.lastOutputAt = Date.now(); contentChanged = true; }
 
@@ -113,6 +116,6 @@ export function handleMessage(message) {
     if (content.turnComplete) { clearTimeout(S.segFlushTimer); S.segFlushTimer = null; flushSegment(); }
   } else {
     if (content.inputTranscription?.text)  { S.lastInputAt  = Date.now(); updateImmediateCaption('original',   content.inputTranscription.text); }
-    if (content.outputTranscription?.text) { S.lastOutputAt = Date.now(); updateImmediateCaption('translated', content.outputTranscription.text); }
+    if (outputText) { S.lastOutputAt = Date.now(); updateImmediateCaption('translated', outputText); }
   }
 }

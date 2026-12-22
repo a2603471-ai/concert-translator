@@ -1,14 +1,14 @@
 // 進入點：開始／停止翻譯
 
 import { GoogleGenAI } from 'https://esm.sh/@google/genai@2.32.0';
-import { S, $, setStatus, showError, hideError } from './state.js?v=16';
-import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=16';
-import './glossary-ai.js?v=16';
-import { initSettings } from './settings.js?v=16';
-import { clearAllHistory, initCaptionPrefs, loadUnsavedTranscript, logPendingCaption } from './captions.js?v=16';
-import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=16';
-import { connectSession, hotswapReconnect } from './connection.js?v=16';
-import { stopMic } from './mic.js?v=16';
+import { S, $, setStatus, showError, hideError } from './state.js?v=17';
+import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=17';
+import './glossary-ai.js?v=17';
+import { initSettings } from './settings.js?v=17';
+import { clearAllHistory, initCaptionPrefs, loadUnsavedTranscript, logPendingCaption } from './captions.js?v=17';
+import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=17';
+import { connectSession, hotswapReconnect, reconnect } from './connection.js?v=17';
+import { stopMic } from './mic.js?v=17';
 
 function showDownloadBtn(label) {
   $('downloadBtn').style.display = 'block';
@@ -45,6 +45,7 @@ window.startTranslation = async function() {
   S.captionHoldMs     = Number($('captionHold').value || 12) * 1000;
   S.hotswapIntervalMs = Number($('hotswapInterval').value || 0) * 1000;
   S.modelKey          = $('modelChoice').value;
+  S.targetLang        = targetLang;
 
   $('startBtn').style.display    = 'none';
   $('stopBtn').style.display     = 'block';
@@ -86,12 +87,13 @@ window.startTranslation = async function() {
   S.extendedOff       = false;
   S.resumeHandle      = null;
   S.reconnectAttempts = 0;
+  S.pausedAt          = 0;
   S.lastErrorMsg      = '';
   S.sessionStart      = Date.now();
   startTimer();
   await requestWakeLock();
 
-  if (S.hotswapIntervalMs > 0) S.hotswapTimer = setInterval(hotswapReconnect, S.hotswapIntervalMs);
+  startHotswap();
 
   try {
     S.currentAi = new GoogleGenAI({ apiKey });
@@ -118,19 +120,56 @@ window.startTranslation = async function() {
   }
 };
 
-window.stopTranslation = function() {
+function startHotswap() {
+  if (S.hotswapIntervalMs > 0) S.hotswapTimer = setInterval(hotswapReconnect, S.hotswapIntervalMs);
+}
+
+// 停止與暫停共用：關掉連線、麥克風、計時器
+function haltSession() {
   if (S.running) logPendingCaption();   // 最後一句還在畫面上、沒收進逐字稿
   S.running = false;
   S.connId++;                           // 還在路上的連線全部作廢，晚到也會被關掉
-  document.body.classList.remove('live');
   stopTimer();
   clearTimeout(S.segFlushTimer); S.segFlushTimer = null;
   clearInterval(S.hotswapTimer); S.hotswapTimer = null;
-  clearAllHistory();
   releaseWakeLock();
   $('statusLights').style.display = 'none';
   stopMic();
   if (S.liveSession) { try { S.liveSession.close(); } catch(_){} S.liveSession = null; }
+}
+
+// ── 自動重連都失敗：留在字幕畫面，顯示「重新連線」大按鈕 ──────────────────
+window.pauseTranslation = function() {
+  haltSession();
+  S.pausedAt = Date.now();
+  $('resumeBtn').style.display = 'block';
+  $('resumeBtn').scrollIntoView({ block: 'end' });   // 錯誤訊息會把按鈕往下擠，確保看得到
+};
+
+// 接續同一場：逐字稿、費用都保留（按「開始」會清空重算，所以不能共用）
+window.resumeTranslation = async function() {
+  if (!S.pausedAt) return;              // 連按兩下只算一次
+  S.sessionStart += Date.now() - S.pausedAt;   // 暫停的時間不算進費用
+  S.pausedAt = 0;
+  $('resumeBtn').style.display    = 'none';
+  $('statusLights').style.display = 'block';
+  hideError();
+  S.running           = true;
+  S.reconnectAttempts = 0;
+  S.lastOutputAt      = 0;
+  startTimer();
+  startHotswap();
+  requestWakeLock();
+  await reconnect('resume', true);
+};
+
+window.stopTranslation = function() {
+  const wasPaused = S.pausedAt > 0;
+  haltSession();
+  S.pausedAt = 0;
+  $('resumeBtn').style.display = 'none';
+  document.body.classList.remove('live');
+  clearAllHistory();
 
   $('startBtn').style.display = 'block';
   $('stopBtn').style.display  = 'none';
@@ -138,5 +177,6 @@ window.stopTranslation = function() {
 
   if (S.transcriptLog.length > 0) showDownloadBtn('下載逐字稿');
 
-  if (!$('status').className.includes('error')) setStatus('已停止');
+  if (wasPaused) hideError();
+  if (wasPaused || !$('status').className.includes('error')) setStatus('已停止');
 };

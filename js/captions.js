@@ -1,7 +1,7 @@
 // 字幕顯示：目前句、歷史佇列（組句在 sentence.js，逐字稿在 transcript.js）
 
-import { S, $ } from './state.js?v=21';
-import { MAX_HIST_SIZE } from './config.js?v=21';
+import { S, $ } from './state.js?v=22';
+import { MAX_HIST_SIZE } from './config.js?v=22';
 
 // ── 字幕大小、隱藏原文 ────────────────────────────────────────────────────
 const SCALE_MIN = 0.8, SCALE_MAX = 2.0;

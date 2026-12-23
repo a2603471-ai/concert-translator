@@ -1,8 +1,8 @@
 // 設定畫面：讀寫 localStorage、藝人快速設定、折疊區塊
 
-import { S, $ } from './state.js?v=21';
-import { MAMAMOO_GLOSSARY, SUPERJUNIOR_GLOSSARY, DEFAULT_SYS_PROMPT, CAPTION_HISTORY_VERSION } from './config.js?v=21';
-import { updateHistSlotVisibility } from './captions.js?v=21';
+import { S, $ } from './state.js?v=22';
+import { MAMAMOO_GLOSSARY, SUPERJUNIOR_GLOSSARY, DEFAULT_SYS_PROMPT, CAPTION_HISTORY_VERSION } from './config.js?v=22';
+import { updateHistSlotVisibility } from './captions.js?v=22';
 
 // ── Artist presets ────────────────────────────────────────────────────────
 function loadUserArtists() {
@@ -78,7 +78,7 @@ export function initSettings() {
   const savedKey    = localStorage.getItem('gemini_key');
   const savedPrompt = localStorage.getItem('sys_prompt');
   if (localStorage.getItem('caption_history_version') !== CAPTION_HISTORY_VERSION) {
-    localStorage.setItem('ai_segment', 'false');
+    localStorage.setItem('ai_segment', 'true');   // v22 起預設開啟；舊手機存的「關閉」也切換一次，之後照使用者的選擇
     localStorage.setItem('caption_history_version', CAPTION_HISTORY_VERSION);
   }
   const savedSeg          = localStorage.getItem('ai_segment') === 'true';
@@ -209,8 +209,8 @@ function refreshModelNote() {
 function refreshSegDesc() {
   const on = $('aiSegment').checked;
   $('aiSegmentDesc').textContent = on
-    ? '開啟：內容穩定後自動收句，完整句移到上方保留'
-    : '關閉：即時顯示，上一段字幕會保留';
+    ? '開啟：字幕逐步接成整句，講完移到上方保留'
+    : '關閉：一小段一小段顯示，上一段會保留';
 }
 
 window.toggleAdvanced = function() {

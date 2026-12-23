@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>🎤 演唱會即時翻譯</title>
-  <link rel="stylesheet" href="css/style.css?v=21">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
 <div class="container">
@@ -83,11 +83,11 @@
         <!-- 精準分句 toggle -->
         <div class="toggle-row">
           <div class="toggle-left">
-            <div class="toggle-title">精準分句（稍有延遲）</div>
-            <div class="toggle-desc" id="aiSegmentDesc">關閉：即時顯示，上一段字幕會保留</div>
+            <div class="toggle-title">精準分句</div>
+            <div class="toggle-desc" id="aiSegmentDesc">開啟：字幕逐步接成整句，講完移到上方保留</div>
           </div>
           <label class="switch">
-            <input type="checkbox" id="aiSegment">
+            <input type="checkbox" id="aiSegment" checked>
             <span class="slider"></span>
           </label>
         </div>
@@ -246,6 +246,6 @@
   var timer = setTimeout(stillLoading, 12000);
 })();
 </script>
-<script type="module" src="js/main.js?v=21" onerror="appLoadFailed()"></script>
+<script type="module" src="js/main.js?v=22" onerror="appLoadFailed()"></script>
 </body>
 </html>

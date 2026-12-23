@@ -1,17 +1,17 @@
 // 進入點：開始／停止翻譯
 
-import { GoogleGenAI } from './vendor/google-genai.js?v=21';
-import { S, $, setStatus, showError, hideError } from './state.js?v=21';
-import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=21';
-import './glossary-ai.js?v=21';
-import { initSettings } from './settings.js?v=21';
-import { clearAllHistory, initCaptionPrefs } from './captions.js?v=21';
-import { finishSentences, hasPending, resetSentences } from './sentence.js?v=21';
-import { beginTranscript, confirmNewTranscript, moveOldTranscript, renderTranscriptList } from './transcript.js?v=21';
-import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=21';
-import { connectSession, hotswapReconnect, reconnect, watchUplink } from './connection.js?v=21';
-import { sendSilence, stopMic, watchMic } from './mic.js?v=21';
-import { resetCost } from './cost.js?v=21';
+import { GoogleGenAI } from './vendor/google-genai.js?v=22';
+import { S, $, setStatus, showError, hideError } from './state.js?v=22';
+import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=22';
+import './glossary-ai.js?v=22';
+import { initSettings } from './settings.js?v=22';
+import { clearAllHistory, initCaptionPrefs } from './captions.js?v=22';
+import { finishSentences, hasPending, resetSentences } from './sentence.js?v=22';
+import { beginTranscript, confirmNewTranscript, moveOldTranscript, renderTranscriptList } from './transcript.js?v=22';
+import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=22';
+import { connectSession, hotswapReconnect, reconnect, watchUplink } from './connection.js?v=22';
+import { sendSilence, stopMic, watchMic } from './mic.js?v=22';
+import { resetCost } from './cost.js?v=22';
 
 window.onload = () => {
   initSettings();

@@ -31,7 +31,7 @@
 ## 部署
 
 靜態頁面，GitHub Pages 直接讀 `index.html`，`git push` 後幾分鐘內自動更新。
-改了 css／js 時，推上去前執行 `python tools/bump_version.py <新數字>`（目前是 21），
+改了 css／js 時，推上去前執行 `python tools/bump_version.py <新數字>`（目前是 22），
 一次把 `index.html` 和 js 檔裡所有 `?v=` 版本號換新，避免手機讀到「新舊混雜」的快取檔而整頁打不開。
 **不要手動只改其中幾個**：同一個 js 檔的引用路徑必須一字不差，否則瀏覽器會把它載入兩次。
 

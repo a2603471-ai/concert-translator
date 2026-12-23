@@ -4,17 +4,18 @@
 // 不是整句，也不會送「這句講完了」的通知。以前把每一片當成一句，逐字稿就會支離破碎、還會漏。
 // 不比對前後句像不像：片段都是新文字，重複的句子（連說兩次「我愛你們」）也要各存一次。
 
-import { S } from './state.js?v=22';
-import { SENTENCE_IDLE_MS, SENTENCE_MAX_CHARS } from './config.js?v=22';
-import { cleanCaption } from './clean-text.js?v=22';
-import { logTranscript } from './transcript.js?v=22';
-import { pushSentenceCaption } from './captions.js?v=22';
+import { S } from './state.js?v=23';
+import { SENTENCE_IDLE_MS, SENTENCE_MAX_CHARS } from './config.js?v=23';
+import { cleanCaption } from './clean-text.js?v=23';
+import { logTranscript } from './transcript.js?v=23';
+import { pushSentenceCaption } from './captions.js?v=23';
 
 let origBuf = '', transBuf = '', idleTimer = null;
 let origDone = [];   // 已講完、還沒配到翻譯的原文
 
-// 句尾：全形標點、!?…，或前面不是數字的英文句點（韓文、英文用；避免切開 3.5）
-const SENTENCE_END = /^[\s\S]*?(?:[。！？!?…]|(?<!\d)\.(?=\s|$))+[」』”"')）]*/;
+// 句尾：全形標點、!?…，或英文句點（韓文、英文用）。
+// 句點前面是數字（3.5）、縮寫（Mr.、feat.）或單一字母（S.E.S.）時不算句尾
+const SENTENCE_END = /^[\s\S]*?(?:[。！？!?…]|(?<!\d)(?<!\b(?:Mr|Mrs|Ms|Dr|St|vs|feat|ft|[A-Z]))\.(?=\s|$))+[」』”"')）]*/i;
 const HAS_WORD = /[\p{L}\p{N}]/u;
 
 // 從 text 前面切下已完成的句子，回傳 [完整句陣列, 剩下還沒講完的]

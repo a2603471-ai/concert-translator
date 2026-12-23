@@ -16,7 +16,10 @@ MAMAMOO 本名：
 - 안혜진 / Ahn Hye-jin → 安惠真
 
 MAMAMOO 粉絲名：
-- 무무 / MooMoo → MooMoo（不要翻成「木木」）`;
+- 무무 / MooMoo → MooMoo（不要翻成「木木」）
+
+MAMAMOO 歌名：
+- 미스터 애매모호 / Mr.애매모호（可能聽成「미스터의 메모」）→ Mr. Ambiguous`;
 
 export const SUPERJUNIOR_GLOSSARY =
 `本場演唱會藝人名稱對照（翻譯時優先使用此表，不得自行改動）：

@@ -3,8 +3,8 @@
 //   通用備援版：每一輪對話都把目前整段前文重新收一次輸入費，越用越貴，要逐輪累加
 //   （官方說明：ai.google.dev/gemini-api/docs/live-api/best-practices，2026-12-23 查證）
 
-import { S } from './state.js?v=22';
-import { MODELS, USD_TWD } from './config.js?v=22';
+import { S } from './state.js?v=23';
+import { MODELS, USD_TWD } from './config.js?v=23';
 
 const TOK_PER_SEC     = 25;       // 聲音每秒約 25 token（輸入、輸出相同）
 const OUT_BYTES_PER_TOK = 48000 / TOK_PER_SEC;   // 翻譯語音是 24kHz 16-bit，每秒 48,000 位元組

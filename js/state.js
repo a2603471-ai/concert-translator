@@ -14,9 +14,6 @@ export const S = {
   sessionStart:      0,
   totalInputTok:     0,
   totalOutputTok:    0,
-  origBuffer:        '',
-  transBuffer:       '',
-  segFlushTimer:     null,
   currentCostTwd:    0,      // 費用累加用的其他欄位由 cost.js 的 resetCost 建立
   costLimitTwd:      0,
   autoStoppedByCost: false,

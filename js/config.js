@@ -72,8 +72,8 @@ export const GLOSSARY_THINKING = {
   'gemini-3.5-flash-lite': 'MINIMAL',
 };
 export const USD_TWD        = 32;
-export const STABLE_FLUSH_MS        = 1600;
-export const PUNCT_FLUSH_MS         = 700;
+export const SENTENCE_IDLE_MS   = 2500;   // 沒有句尾標點時，停頓這麼久就當成講完（片段約 1 秒來一次）
+export const SENTENCE_MAX_CHARS = 120;    // 一直沒有標點（例如唱歌）時，超過這麼長先收成一句
 export const CAPTION_HISTORY_VERSION = '3';
 export const MAX_HIST_SIZE = 5;
 

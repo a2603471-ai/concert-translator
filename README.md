@@ -18,7 +18,8 @@
 | `js/glossary-ai.js` | AI 自動產生藝人人名對照表 |
 | `tools/bump_version.py` | 統一更新快取版本號 |
 | `js/mic.js` | 麥克風收音與轉檔、中斷時自動恢復 |
-| `js/captions.js` | 字幕顯示、分句收句 |
+| `js/captions.js` | 字幕顯示 |
+| `js/sentence.js` | 組句：把 Google 傳來的片段接成完整句子，存進逐字稿 |
 | `js/transcript.js` | 逐字稿：存進瀏覽器、保留最近 3 場、下載 |
 | `js/clean-text.js` | 字幕清理：去句號、中國用語換成台灣用語 |
 | `js/settings.js` | 設定畫面、藝人快速設定 |
@@ -30,7 +31,7 @@
 ## 部署
 
 靜態頁面，GitHub Pages 直接讀 `index.html`，`git push` 後幾分鐘內自動更新。
-改了 css／js 時，推上去前執行 `python tools/bump_version.py <新數字>`（目前是 19），
+改了 css／js 時，推上去前執行 `python tools/bump_version.py <新數字>`（目前是 20），
 一次把 `index.html` 和 js 檔裡所有 `?v=` 版本號換新，避免手機讀到「新舊混雜」的快取檔而整頁打不開。
 **不要手動只改其中幾個**：同一個 js 檔的引用路徑必須一字不差，否則瀏覽器會把它載入兩次。
 

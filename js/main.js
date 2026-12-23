@@ -1,16 +1,17 @@
 // 進入點：開始／停止翻譯
 
-import { GoogleGenAI } from './vendor/google-genai.js?v=19';
-import { S, $, setStatus, showError, hideError } from './state.js?v=19';
-import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=19';
-import './glossary-ai.js?v=19';
-import { initSettings } from './settings.js?v=19';
-import { clearAllHistory, initCaptionPrefs, logPendingCaption } from './captions.js?v=19';
-import { beginTranscript, confirmNewTranscript, moveOldTranscript, renderTranscriptList } from './transcript.js?v=19';
-import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=19';
-import { connectSession, hotswapReconnect, reconnect, watchUplink } from './connection.js?v=19';
-import { stopMic, watchMic } from './mic.js?v=19';
-import { resetCost } from './cost.js?v=19';
+import { GoogleGenAI } from './vendor/google-genai.js?v=20';
+import { S, $, setStatus, showError, hideError } from './state.js?v=20';
+import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=20';
+import './glossary-ai.js?v=20';
+import { initSettings } from './settings.js?v=20';
+import { clearAllHistory, initCaptionPrefs } from './captions.js?v=20';
+import { finishSentences, resetSentences } from './sentence.js?v=20';
+import { beginTranscript, confirmNewTranscript, moveOldTranscript, renderTranscriptList } from './transcript.js?v=20';
+import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=20';
+import { connectSession, hotswapReconnect, reconnect, watchUplink } from './connection.js?v=20';
+import { stopMic, watchMic } from './mic.js?v=20';
+import { resetCost } from './cost.js?v=20';
 
 window.onload = () => {
   initSettings();
@@ -53,9 +54,7 @@ window.startTranslation = async function() {
   setStatus('連線中…');
 
   S.running           = true;
-  S.origBuffer        = '';
-  S.transBuffer       = '';
-  clearTimeout(S.segFlushTimer); S.segFlushTimer = null;
+  resetSentences();
   S.lastImmediateOriginal   = '';
   S.lastImmediateTranslated = '';
   resetCost();
@@ -113,11 +112,10 @@ function startHotswap() {
 
 // 停止與暫停共用：關掉連線、麥克風、計時器
 function haltSession() {
-  if (S.running) logPendingCaption();   // 最後一句還在畫面上、沒收進逐字稿
+  if (S.running) finishSentences();     // 最後一句還沒講完，也收進逐字稿
   S.running = false;
   S.connId++;                           // 還在路上的連線全部作廢，晚到也會被關掉
   stopTimer();
-  clearTimeout(S.segFlushTimer); S.segFlushTimer = null;
   clearInterval(S.hotswapTimer); S.hotswapTimer = null;
   releaseWakeLock();
   $('statusLights').style.display = 'none';

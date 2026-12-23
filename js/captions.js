@@ -1,19 +1,7 @@
-// 字幕顯示：目前句、歷史佇列、分句收句（逐字稿存檔與下載在 transcript.js）
+// 字幕顯示：目前句、歷史佇列（組句在 sentence.js，逐字稿在 transcript.js）
 
-import { S, $ } from './state.js?v=19';
-import { STABLE_FLUSH_MS, PUNCT_FLUSH_MS, MAX_HIST_SIZE } from './config.js?v=19';
-import { logTranscript } from './transcript.js?v=19';
-
-// 停止時把畫面上還沒收進逐字稿的最後一句補記
-export function logPendingCaption() {
-  if ($('aiSegment').checked) {
-    clearTimeout(S.segFlushTimer); S.segFlushTimer = null;
-    flushSegment();
-  } else if (S.lastImmediateTranslated) {
-    logTranscript(S.lastImmediateOriginal, S.lastImmediateTranslated);
-    S.lastImmediateTranslated = '';
-  }
-}
+import { S, $ } from './state.js?v=20';
+import { MAX_HIST_SIZE } from './config.js?v=20';
 
 // ── 字幕大小、隱藏原文 ────────────────────────────────────────────────────
 const SCALE_MIN = 0.8, SCALE_MAX = 2.0;
@@ -41,32 +29,19 @@ export function initCaptionPrefs() {
   applyHideOrig(localStorage.getItem('hide_original') === 'true');
 }
 
-// ── Segment flush ─────────────────────────────────────────────────────────
-export function isPunctEnd(text) {
-  return /[！？!?～~…]+\s*$/.test(text || '');
+// ── 精準分句模式：一句講完就往上推到歷史字幕（組句在 sentence.js）──────────
+export function pushSentenceCaption(orig, trans) {
+  if (!$('aiSegment').checked) return;
+  if (orig) setPreviousCaption('original', orig);
+  setPreviousCaption('translated', trans);
+  showPendingCaption({ orig: '', trans: '' });   // 這句已移到歷史，目前句清空
 }
 
-export function scheduleSegmentFlush(done) {
-  clearTimeout(S.segFlushTimer);
-  S.segFlushTimer = setTimeout(flushSegment, done ? PUNCT_FLUSH_MS : STABLE_FLUSH_MS);
-}
-
-export function flushSegment() {
-  S.segFlushTimer = null;
-  if (!S.origBuffer && !S.transBuffer) return;
-
-  if (S.transBuffer) logTranscript(S.origBuffer, S.transBuffer);
-
-  if (S.origBuffer)  setPreviousCaption('original',   S.origBuffer);
-  if (S.transBuffer) setPreviousCaption('translated', S.transBuffer);
-  S.origBuffer  = '';
-  S.transBuffer = '';
-  const origEl  = $('originalText');
-  const transEl = $('translatedText');
-  origEl.textContent  = '';
-  transEl.textContent = '';
-  origEl.classList.remove('partial');
-  transEl.classList.remove('partial');
+export function showPendingCaption({ orig, trans }) {
+  [['originalText', orig], ['translatedText', trans]].forEach(([id, text]) => {
+    $(id).textContent = text;
+    $(id).classList.toggle('partial', !!text);
+  });
 }
 
 function normalizeCaption(text) {
@@ -136,11 +111,8 @@ export function updateImmediateCaption(type, nextText) {
   const currentEl = $(isOrig ? 'originalText' : 'translatedText');
   const prevText  = isOrig ? S.lastImmediateOriginal : S.lastImmediateTranslated;
 
-  if (shouldPromotePrevious(prevText, nextText)) {
-    setPreviousCaption(type, prevText);
-    // 記錄逐字稿（翻譯確認時才記，避免重複）
-    if (!isOrig && prevText) logTranscript(S.lastImmediateOriginal, prevText);
-  }
+  // 這裡只決定畫面要不要換行；存逐字稿由 sentence.js 另外處理
+  if (shouldPromotePrevious(prevText, nextText)) setPreviousCaption(type, prevText);
   currentEl.textContent = nextText;
   currentEl.classList.remove('partial');
   if (isOrig) S.lastImmediateOriginal   = nextText;

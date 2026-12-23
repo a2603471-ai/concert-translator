@@ -1,8 +1,8 @@
 // 設定畫面：讀寫 localStorage、藝人快速設定、折疊區塊
 
-import { S, $ } from './state.js?v=19';
-import { MAMAMOO_GLOSSARY, SUPERJUNIOR_GLOSSARY, DEFAULT_SYS_PROMPT, CAPTION_HISTORY_VERSION } from './config.js?v=19';
-import { updateHistSlotVisibility } from './captions.js?v=19';
+import { S, $ } from './state.js?v=20';
+import { MAMAMOO_GLOSSARY, SUPERJUNIOR_GLOSSARY, DEFAULT_SYS_PROMPT, CAPTION_HISTORY_VERSION } from './config.js?v=20';
+import { updateHistSlotVisibility } from './captions.js?v=20';
 
 // ── Artist presets ────────────────────────────────────────────────────────
 function loadUserArtists() {
@@ -148,8 +148,6 @@ $('aiSegment').addEventListener('change', () => {
   localStorage.setItem('ai_segment', $('aiSegment').checked);
   refreshSegDesc();
   if (S.running) {
-    clearTimeout(S.segFlushTimer); S.segFlushTimer = null;
-    S.origBuffer = ''; S.transBuffer = '';
     $('originalText').classList.remove('partial');
     $('translatedText').classList.remove('partial');
   }

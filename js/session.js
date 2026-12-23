@@ -1,11 +1,12 @@
 // 翻譯進行中：處理伺服器訊息、費用計算、狀態燈號、防螢幕熄滅
 // （建立連線與斷線重連在 connection.js）
 
-import { S, $, setStatus, showError } from './state.js?v=19';
-import { isPunctEnd, scheduleSegmentFlush, flushSegment, updateImmediateCaption } from './captions.js?v=19';
-import { ensureMic, micState } from './mic.js?v=19';
-import { addUsage, estimateTwd } from './cost.js?v=19';
-import { cleanCaption } from './clean-text.js?v=19';
+import { S, $, setStatus, showError } from './state.js?v=20';
+import { showPendingCaption, updateImmediateCaption } from './captions.js?v=20';
+import { feedSentence, finishSentences, pendingSentence } from './sentence.js?v=20';
+import { ensureMic, micState } from './mic.js?v=20';
+import { addUsage, estimateTwd } from './cost.js?v=20';
+import { cleanCaption } from './clean-text.js?v=20';
 
 // ── 狀態燈號 ──────────────────────────────────────────────────────────────
 function updateStatusLights() {
@@ -92,23 +93,19 @@ export function handleMessage(message) {
   const content = message.serverContent;
   if (!content) return;
 
-  // 先清理再比對、顯示、存逐字稿；整段只有「。」時清完是空的，不拿來蓋掉畫面上的字幕
-  const outputText = cleanCaption(content.outputTranscription?.text, S.targetLang);
+  const inputText  = content.inputTranscription?.text;
+  const outputText = content.outputTranscription?.text;
+  if (inputText)  S.lastInputAt  = Date.now();
+  if (outputText) S.lastOutputAt = Date.now();
+
+  feedSentence(inputText, outputText);           // 兩種模式都照完整句子存逐字稿
+  if (content.turnComplete) finishSentences();
 
   if ($('aiSegment').checked) {
-    let contentChanged = false;
-    const inputText  = content.inputTranscription?.text;
-    if (inputText  && inputText  !== S.origBuffer)  { S.origBuffer  = inputText;  S.lastInputAt  = Date.now(); contentChanged = true; }
-    if (outputText && outputText !== S.transBuffer) { S.transBuffer = outputText; S.lastOutputAt = Date.now(); contentChanged = true; }
-
-    if (contentChanged) {
-      if (S.origBuffer)  { const el = $('originalText');   el.textContent = S.origBuffer;  el.classList.add('partial'); }
-      if (S.transBuffer) { const el = $('translatedText'); el.textContent = S.transBuffer; el.classList.add('partial'); }
-      scheduleSegmentFlush(isPunctEnd(S.transBuffer) || isPunctEnd(S.origBuffer));
-    }
-    if (content.turnComplete) { clearTimeout(S.segFlushTimer); S.segFlushTimer = null; flushSegment(); }
+    showPendingCaption(pendingSentence());
   } else {
-    if (content.inputTranscription?.text)  { S.lastInputAt  = Date.now(); updateImmediateCaption('original',   content.inputTranscription.text); }
-    if (outputText) { S.lastOutputAt = Date.now(); updateImmediateCaption('translated', outputText); }
+    const shown = cleanCaption(outputText, S.targetLang);   // 整片只有「。」時清完是空的，不拿來蓋掉字幕
+    if (inputText) updateImmediateCaption('original', inputText);
+    if (shown)     updateImmediateCaption('translated', shown);
   }
 }

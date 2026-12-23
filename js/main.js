@@ -1,17 +1,17 @@
 // 進入點：開始／停止翻譯
 
-import { GoogleGenAI } from './vendor/google-genai.js?v=20';
-import { S, $, setStatus, showError, hideError } from './state.js?v=20';
-import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=20';
-import './glossary-ai.js?v=20';
-import { initSettings } from './settings.js?v=20';
-import { clearAllHistory, initCaptionPrefs } from './captions.js?v=20';
-import { finishSentences, resetSentences } from './sentence.js?v=20';
-import { beginTranscript, confirmNewTranscript, moveOldTranscript, renderTranscriptList } from './transcript.js?v=20';
-import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=20';
-import { connectSession, hotswapReconnect, reconnect, watchUplink } from './connection.js?v=20';
-import { stopMic, watchMic } from './mic.js?v=20';
-import { resetCost } from './cost.js?v=20';
+import { GoogleGenAI } from './vendor/google-genai.js?v=21';
+import { S, $, setStatus, showError, hideError } from './state.js?v=21';
+import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=21';
+import './glossary-ai.js?v=21';
+import { initSettings } from './settings.js?v=21';
+import { clearAllHistory, initCaptionPrefs } from './captions.js?v=21';
+import { finishSentences, hasPending, resetSentences } from './sentence.js?v=21';
+import { beginTranscript, confirmNewTranscript, moveOldTranscript, renderTranscriptList } from './transcript.js?v=21';
+import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=21';
+import { connectSession, hotswapReconnect, reconnect, watchUplink } from './connection.js?v=21';
+import { sendSilence, stopMic, watchMic } from './mic.js?v=21';
+import { resetCost } from './cost.js?v=21';
 
 window.onload = () => {
   initSettings();
@@ -110,10 +110,38 @@ function startHotswap() {
   if (S.hotswapIntervalMs > 0) S.hotswapTimer = setInterval(hotswapReconnect, S.hotswapIntervalMs);
 }
 
+// ── 使用者按「停止」：先收完最後一句再結束 ────────────────────────────────
+// 翻譯比聲音慢 1～2 秒，馬上斷線會切掉最後一句。只有手動停止才等；
+// 費用上限、出錯、斷線都直接呼叫 stopTranslation，不等。
+const STOP_TEXT    = '■ 停止';
+const DRAIN_MIN_MS = 2500;   // 至少等這麼久：2026-12-23 實錄兩次，最後一段在按停止後 1.7～1.8 秒才到
+const DRAIN_MAX_MS = 3000;
+const DRAIN_STEP   = 100;
+let drainTimer = null;
+
+window.finishTranslation = function() {
+  // 收尾中再按一次、暫停中、還沒連上：沒有東西要等，立刻結束
+  if (!S.running || S.draining || !S.setupOk || !S.liveSession) { window.stopTranslation(); return; }
+  S.draining = true;
+  stopMic();
+  $('statusLights').style.display = 'none';
+  $('stopBtn').textContent = '收尾中…（再按一次立刻結束）';
+  setStatus('等最後一句翻譯…');
+  const began = Date.now();
+  drainTimer = setInterval(() => {
+    const waited = Date.now() - began;
+    if (waited >= DRAIN_MAX_MS || (waited >= DRAIN_MIN_MS && !hasPending())) window.stopTranslation();
+    else sendSilence(DRAIN_STEP);
+  }, DRAIN_STEP);
+};
+
 // 停止與暫停共用：關掉連線、麥克風、計時器
 function haltSession() {
   if (S.running) finishSentences();     // 最後一句還沒講完，也收進逐字稿
   S.running = false;
+  S.draining = false;
+  clearInterval(drainTimer);
+  $('stopBtn').textContent = STOP_TEXT;
   S.connId++;                           // 還在路上的連線全部作廢，晚到也會被關掉
   stopTimer();
   clearInterval(S.hotswapTimer); S.hotswapTimer = null;

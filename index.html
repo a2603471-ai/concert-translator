@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>🎤 演唱會即時翻譯</title>
-  <link rel="stylesheet" href="css/style.css?v=20">
+  <link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
 <div class="container">
@@ -180,7 +180,7 @@
   </div>
 
   <button class="btn btn-start" id="startBtn" onclick="startTranslation()">▶ 開始翻譯</button>
-  <button class="btn btn-stop"  id="stopBtn"  onclick="stopTranslation()" style="display:none">■ 停止</button>
+  <button class="btn btn-stop"  id="stopBtn"  onclick="finishTranslation()" style="display:none">■ 停止</button>
   <div id="transcriptList"></div>
 
   <div class="status" id="status">準備就緒</div>
@@ -246,6 +246,6 @@
   var timer = setTimeout(stillLoading, 12000);
 })();
 </script>
-<script type="module" src="js/main.js?v=20" onerror="appLoadFailed()"></script>
+<script type="module" src="js/main.js?v=21" onerror="appLoadFailed()"></script>
 </body>
 </html>

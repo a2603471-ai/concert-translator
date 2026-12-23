@@ -1,6 +1,6 @@
 // 麥克風：收音 → 轉成 16kHz PCM → 送給 Gemini；中斷時自動恢復
 
-import { S, $, showError, hideError } from './state.js?v=20';
+import { S, $, showError, hideError } from './state.js?v=21';
 
 const STALE_MS     = 2000;    // 這麼久沒有新聲音進來，就當成麥克風中斷（正常每秒約 20 次）
 const RETRY_MS     = 3000;    // 恢復失敗後隔多久再試；每次加倍
@@ -23,7 +23,7 @@ async function openMic() {
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: useNoiseSuppression }
   });
   // 等待期間（例如允許麥克風的視窗還開著）使用者已按停止：立刻關掉
-  if (!S.running) { stream.getTracks().forEach(t => t.stop()); return; }
+  if (!S.running || S.draining) { stream.getTracks().forEach(t => t.stop()); return; }
 
   S.micStream    = stream;
   S.audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -109,7 +109,7 @@ export async function ensureMic() {
 
 // 每秒檢查一次：來電、藍牙耳機斷線時網頁可能一直在前景，不會有其他事件通知
 export function watchMic() {
-  if (!S.running || opening) return;
+  if (!S.running || S.draining || opening) return;
   const state = micState();
   if (state === 'opening') return;
   if (state === 'ok') {
@@ -126,6 +126,15 @@ export function watchMic() {
   const patience = micTrack()?.muted ? 2 : 1;
   if (!S.micStream || isEnded() || S.micTries > patience) reopenMic();
   else resumeAudio();
+}
+
+// 送一小段安靜的聲音：停止收尾時麥克風已關，Google 要繼續收到聲音才會把剩下的翻譯傳回來
+export function sendSilence(ms) {
+  try {
+    const bytes = '\0'.repeat(Math.round(16 * ms) * 2);   // 16kHz、每個取樣 2 位元組
+    S.liveSession?.sendRealtimeInput({ audio: { data: btoa(bytes), mimeType: 'audio/pcm;rate=16000' } });
+    S.audioSentSecs += ms / 1000;
+  } catch (_) {}
 }
 
 export function stopMic() {

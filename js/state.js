@@ -8,6 +8,7 @@ export const S = {
   processor:     null,
   micStream:     null,
   running:       false,
+  draining:      false,  // 已按停止，正在等最後一句翻譯傳回來
   timerInterval: null,
   wakeLock:      null,
 

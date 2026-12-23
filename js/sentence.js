@@ -4,11 +4,11 @@
 // 不是整句，也不會送「這句講完了」的通知。以前把每一片當成一句，逐字稿就會支離破碎、還會漏。
 // 不比對前後句像不像：片段都是新文字，重複的句子（連說兩次「我愛你們」）也要各存一次。
 
-import { S } from './state.js?v=20';
-import { SENTENCE_IDLE_MS, SENTENCE_MAX_CHARS } from './config.js?v=20';
-import { cleanCaption } from './clean-text.js?v=20';
-import { logTranscript } from './transcript.js?v=20';
-import { pushSentenceCaption } from './captions.js?v=20';
+import { S } from './state.js?v=21';
+import { SENTENCE_IDLE_MS, SENTENCE_MAX_CHARS } from './config.js?v=21';
+import { cleanCaption } from './clean-text.js?v=21';
+import { logTranscript } from './transcript.js?v=21';
+import { pushSentenceCaption } from './captions.js?v=21';
 
 let origBuf = '', transBuf = '', idleTimer = null;
 let origDone = [];   // 已講完、還沒配到翻譯的原文
@@ -60,6 +60,8 @@ function emit(orig, trans) {
   logTranscript(orig, text);
   pushSentenceCaption(orig, text);
 }
+
+export const hasPending = () => HAS_WORD.test(transBuf) || origDone.length > 0 || HAS_WORD.test(origBuf);
 
 // 還沒講完的部分，給「精準分句」模式顯示目前這句
 export const pendingSentence = () => ({

@@ -13,7 +13,10 @@ MAMAMOO 本名：
 - 김용선 / Kim Yong-sun → 金容仙
 - 문별이 / Moon Byul-yi → 文星伊
 - 정휘인 / Jung Whee-in → 丁輝人
-- 안혜진 / Ahn Hye-jin → 安惠真`;
+- 안혜진 / Ahn Hye-jin → 安惠真
+
+MAMAMOO 粉絲名：
+- 무무 / MooMoo → MooMoo（不要翻成「木木」）`;
 
 export const SUPERJUNIOR_GLOSSARY =
 `本場演唱會藝人名稱對照（翻譯時優先使用此表，不得自行改動）：

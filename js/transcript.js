@@ -3,7 +3,7 @@
 // 每一場各存一格（transcript_s_<開始時間>），不共用同一格，新的一場就不會蓋掉舊的。
 // 新的一場要等「真的記到第一句」才會建立並清掉最舊的，所以按了開始卻沒翻到東西，不會賠掉舊逐字稿。
 
-import { S, $, showError } from './state.js?v=20';
+import { S, $, showError } from './state.js?v=21';
 
 const KEEP       = 3;
 const PREFIX     = 'transcript_s_';

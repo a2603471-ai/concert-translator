@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>🎤 演唱會即時翻譯</title>
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
 <div class="container">
@@ -157,6 +157,9 @@
         <div class="toggle-desc" style="margin-top:-6px; margin-bottom:8px;">
           若「翻譯專用」連不上（顯示模型不存在），先改選「翻譯專用舊版」，再不行改選「通用備援版」。舊版是預覽版，之後可能下架；備援版靠提示詞翻譯，偶爾可能會回話而不是翻譯。
         </div>
+        <div class="model-cost-note" id="modelCostNote" style="display:none">
+          ⚠️ 備援版會越用越貴：Google 每一輪都把前面的對話重新計費。估計 1 小時約 NT$200～560，費用上限旁標的時間只適用翻譯專用版。
+        </div>
 
         <hr class="card-divider">
 
@@ -216,6 +219,34 @@
     背景有大聲音樂時準確度可能下降。
   </div>
 </div>
-<script type="module" src="js/main.js?v=17"></script>
+<script>
+// 放在主程式之外：主程式沒載入成功時，它自己沒辦法顯示訊息
+(function () {
+  var box = document.getElementById('errorBox'), status = document.getElementById('status');
+  var ready = false, shown = false;
+  function notice(title, msg) {
+    if (ready) return;
+    shown = true;
+    status.textContent = title; status.className = 'status error';
+    box.textContent = msg;      box.style.display = 'block';
+  }
+  window.appLoadFailed = function () {
+    clearTimeout(timer);
+    notice('程式沒有載入成功', '程式沒有載入成功，現在還不能翻譯。請確認網路後，重新整理網頁再試一次。');
+    window.startTranslation = window.appLoadFailed;
+  };
+  window.appReady = function () {
+    ready = true;
+    clearTimeout(timer);
+    if (shown) { status.textContent = '準備就緒'; status.className = 'status'; box.style.display = 'none'; }
+  };
+  function stillLoading() {
+    notice('程式還在載入', '程式還沒載入完成，網路可能比較慢。請再等一下；一直沒好就重新整理網頁。');
+  }
+  window.startTranslation = stillLoading;   // 主程式載入後會換成真正的「開始」
+  var timer = setTimeout(stillLoading, 12000);
+})();
+</script>
+<script type="module" src="js/main.js?v=18" onerror="appLoadFailed()"></script>
 </body>
 </html>

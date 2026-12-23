@@ -1,8 +1,8 @@
 // 設定畫面：讀寫 localStorage、藝人快速設定、折疊區塊
 
-import { S, $ } from './state.js?v=17';
-import { MAMAMOO_GLOSSARY, SUPERJUNIOR_GLOSSARY, DEFAULT_SYS_PROMPT, CAPTION_HISTORY_VERSION } from './config.js?v=17';
-import { updateHistSlotVisibility } from './captions.js?v=17';
+import { S, $ } from './state.js?v=18';
+import { MAMAMOO_GLOSSARY, SUPERJUNIOR_GLOSSARY, DEFAULT_SYS_PROMPT, CAPTION_HISTORY_VERSION } from './config.js?v=18';
+import { updateHistSlotVisibility } from './captions.js?v=18';
 
 // ── Artist presets ────────────────────────────────────────────────────────
 function loadUserArtists() {
@@ -109,6 +109,7 @@ export function initSettings() {
   if (savedDisplayLines != null) $('displayLines').value = savedDisplayLines;
   const savedModel = localStorage.getItem('model_choice');
   if (savedModel != null) $('modelChoice').value = savedModel;
+  refreshModelNote();
   S.histSize = Number($('displayLines').value);
   updateHistSlotVisibility();
   refreshSegDesc();
@@ -160,6 +161,7 @@ persist('captionHold',      'caption_hold_sec');
 persist('sourceLang',       'source_lang');
 persist('hotswapInterval',  'hotswap_interval');
 persist('modelChoice',      'model_choice');
+$('modelChoice').addEventListener('change', refreshModelNote);
 $('displayLines').addEventListener('change', e => {
   localStorage.setItem('display_lines', e.target.value);
   S.histSize = Number(e.target.value);
@@ -202,6 +204,10 @@ $('artistDeleteBtn').addEventListener('click', function() {
 });
 
 // ── UI helpers ────────────────────────────────────────────────────────────
+function refreshModelNote() {
+  $('modelCostNote').style.display = $('modelChoice').value === 'live' ? 'block' : 'none';
+}
+
 function refreshSegDesc() {
   const on = $('aiSegment').checked;
   $('aiSegmentDesc').textContent = on

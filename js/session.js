@@ -1,17 +1,19 @@
 // 翻譯進行中：處理伺服器訊息、費用計算、狀態燈號、防螢幕熄滅
 // （建立連線與斷線重連在 connection.js）
 
-import { S, $, setStatus, showError } from './state.js?v=17';
-import { MODELS, USD_TWD } from './config.js?v=17';
-import { isPunctEnd, scheduleSegmentFlush, flushSegment, updateImmediateCaption } from './captions.js?v=17';
-import { ensureMic } from './mic.js?v=17';
-import { cleanCaption } from './clean-text.js?v=17';
+import { S, $, setStatus, showError } from './state.js?v=18';
+import { isPunctEnd, scheduleSegmentFlush, flushSegment, updateImmediateCaption } from './captions.js?v=18';
+import { ensureMic, micState } from './mic.js?v=18';
+import { addUsage, estimateTwd } from './cost.js?v=18';
+import { cleanCaption } from './clean-text.js?v=18';
 
 // ── 狀態燈號 ──────────────────────────────────────────────────────────────
 function updateStatusLights() {
   if (!S.running) return;
-  const micOk  = S.lastAudioLevel > 0.003;
-  const micTxt = micOk ? '🎤 有聲音' : '🔇 麥克風太安靜';
+  const mic    = micState();
+  const micTxt = mic === 'broken'  ? '<span class="warn">⚠️ 麥克風中斷，恢復中</span>'
+               : mic === 'opening' ? '🎤 麥克風開啟中'
+               : S.lastAudioLevel > 0.003 ? '🎤 有聲音' : '🔇 麥克風太安靜';
 
   let transTxt, isWarn = false;
   if (!S.lastOutputAt) {
@@ -27,7 +29,10 @@ function updateStatusLights() {
 }
 
 // ── Cost display ──────────────────────────────────────────────────────────
-export function startTimer() { S.timerInterval = setInterval(refreshCost, 1000); }
+// checks：每秒順便做的檢查（麥克風、網路）
+export function startTimer(checks = []) {
+  S.timerInterval = setInterval(() => { refreshCost(); checks.forEach(check => check()); }, 1000);
+}
 export function stopTimer()  { clearInterval(S.timerInterval); S.timerInterval = null; }
 
 function refreshCost() {
@@ -35,14 +40,8 @@ function refreshCost() {
   const mm   = String(Math.floor(secs / 60)).padStart(2, '0');
   const ss   = String(secs % 60).padStart(2, '0');
 
-  // 2026-12-05 實測：Google 回報的 token 只有幾十個（1 分鐘應約 1,500），
-  // 官方價目頁寫翻譯模型照聲音長度計費（每秒 25 token）。
-  // 所以費用以「翻譯時間」估算為準，回報的 token 只當參考；兩者取高，寧可估高不估低
-  const m = MODELS[S.modelKey] || MODELS.translate;
-  const tokTotal  = S.totalInputTok + S.totalOutputTok;
-  const tokenTwd  = ((S.totalInputTok / 1e6) * m.inPerM + (S.totalOutputTok / 1e6) * m.outPerM) * USD_TWD;
-  const minuteTwd = secs / 60 * m.perMinUsd * USD_TWD;
-  S.currentCostTwd = Math.max(tokenTwd, minuteTwd);
+  const tokTotal = S.totalInputTok + S.totalOutputTok;   // 只當參考顯示，算法見 cost.js
+  S.currentCostTwd = estimateTwd(secs);
   let costStr = `${mm}:${ss} ｜ 付費估算 ≈ NT$${S.currentCostTwd.toFixed(2)}`;
   if (tokTotal > 0) costStr += `（Google 回報 ${tokTotal.toLocaleString()} tokens）`;
   $('costDisplay').textContent = costStr;
@@ -62,8 +61,11 @@ function enforceCostLimit() {
 // ── Wake Lock ─────────────────────────────────────────────────────────────
 export async function requestWakeLock() {
   if (!('wakeLock' in navigator)) return;
-  try { S.wakeLock = await navigator.wakeLock.request('screen'); }
-  catch (_) {}
+  if (S.wakeLock && !S.wakeLock.released) return;   // 離開網頁時系統會自動作廢，作廢的要重新申請
+  try {
+    S.wakeLock = await navigator.wakeLock.request('screen');
+    if (!S.running) await releaseWakeLock();        // 申請期間已按停止
+  } catch (_) {}
 }
 export async function releaseWakeLock() {
   if (!S.wakeLock) return;
@@ -74,24 +76,15 @@ export async function releaseWakeLock() {
 // 回到前景時：重新申請 Wake Lock，並檢查麥克風是否被 iPhone 暫停
 document.addEventListener('visibilitychange', async () => {
   if (!S.running || document.visibilityState !== 'visible') return;
-  if (!S.wakeLock) await requestWakeLock();
+  S.lastAudioAt = Date.now();   // 離開期間沒聲音是正常的，回來後重新計時
   ensureMic();
+  await requestWakeLock();
 });
 
 // ── Session callbacks ─────────────────────────────────────────────────────
-// 費用：伺服器回報的是「這條連線」的累計 token；換線後會從 0 重算，
-// 所以把舊連線的數字收進 tokBase*，總數 = 舊連線合計 + 目前這條
 export function handleMessage(message) {
-  const u = message.usageMetadata;
-  if (u) {
-    if (u.promptTokenCount != null)     S.connInTok  = u.promptTokenCount;
-    if (u.candidatesTokenCount != null) S.connOutTok = u.candidatesTokenCount;
-    if (u.totalTokenCount != null && u.promptTokenCount == null) {
-      S.connInTok  = Math.round(u.totalTokenCount * 0.85);
-      S.connOutTok = Math.round(u.totalTokenCount * 0.15);
-    }
-    S.totalInputTok  = S.tokBaseIn  + S.connInTok;
-    S.totalOutputTok = S.tokBaseOut + S.connOutTok;
+  addUsage(message);
+  if (message.usageMetadata) {
     refreshCost();
     if (!S.running) return;   // 剛好達到費用上限而停止，這則訊息不再處理
   }

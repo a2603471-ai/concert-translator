@@ -14,19 +14,19 @@ export const S = {
   sessionStart:      0,
   totalInputTok:     0,
   totalOutputTok:    0,
-  tokBaseIn:         0,   // 之前各條連線的 token 合計
-  tokBaseOut:        0,
-  connInTok:         0,   // 目前這條連線的 token
-  connOutTok:        0,
   origBuffer:        '',
   transBuffer:       '',
   segFlushTimer:     null,
-  currentCostTwd:    0,
+  currentCostTwd:    0,      // 費用累加用的其他欄位由 cost.js 的 resetCost 建立
   costLimitTwd:      0,
   autoStoppedByCost: false,
   audioChunkCount:   0,
   silentChunkCount:  0,
   lastAudioLevel:    0,
+  lastAudioAt:       0,      // 最近一次有聲音進來的時間（不管大小聲）
+  micOpened:         false,  // 本次翻譯是否成功開過麥克風
+  micTries:          0,      // 麥克風中斷後試了幾次
+  micRetryAt:        0,
   lastInputAt:       0,
   lastOutputAt:      0,
   captionHoldMs:     12000,
@@ -50,6 +50,8 @@ export const S = {
   // 斷線自動接回
   connId:            0,      // 目前有效的連線編號
   setupOk:           false,  // 這條連線是否已完成設定
+  setupAt:           0,      // 完成設定的時間，用來判斷連線穩不穩
+  stallSecs:         0,      // 聲音連續幾秒送不出去
   everConnected:     false,  // 本次翻譯是否至少成功接上過一次
   extendedOff:       false,  // 模型不支援延長對話設定時改 true
   resumeHandle:      null,   // 伺服器給的接續碼

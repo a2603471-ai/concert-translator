@@ -55,7 +55,10 @@ ${MAMAMOO_GLOSSARY}
 export const MODELS = {
   translate:   { id: 'gemini-4-live-translate',           inPerM: 3.50, outPerM: 21.00, perMinUsd: 0.0368 },
   translate35: { id: 'gemini-3.5-live-translate-preview', inPerM: 3.50, outPerM: 21.00, perMinUsd: 0.0368 },
-  live:      { id: 'gemini-3.8-live',                   inPerM: 3.00, outPerM: 12.00, perMinUsd: 0.023  },
+  // compoundTurns：每一輪都會把前文重新計費（見 cost.js）；compression 限制前文長度，讓費用不會無限變貴
+  live:        { id: 'gemini-3.8-live',                  inPerM: 3.00, outPerM: 12.00, perMinUsd: 0.023,
+                 compoundTurns: true,
+                 compression: { triggerTokens: '25000', slidingWindow: { targetTokens: '8000' } } },
 };
 // AI 產生人名對照表用的文字模型：依序嘗試，前面的忙碌或下架就換下一個
 // （2026-11-19 官方模型頁皆為正式版）

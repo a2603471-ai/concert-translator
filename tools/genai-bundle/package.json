@@ -1,0 +1,12 @@
+{
+  "name": "genai-bundle",
+  "private": true,
+  "description": "把 Google 套件打包成 js/vendor/google-genai.js（用法見專案 README）",
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "2.32.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

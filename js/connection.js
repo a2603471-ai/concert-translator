@@ -7,19 +7,24 @@
 // 舊連線事後才送來的訊息、斷線通知、或晚一步才接通，一律忽略並關掉，
 // 避免「新連線已接上，舊連線又把它蓋掉／把翻譯停掉」。
 
-import { S, $, setStatus, showError } from './state.js?v=17';
-import { MODELS } from './config.js?v=17';
-import { handleMessage } from './session.js?v=17';
-import { startMic, ensureMic } from './mic.js?v=17';
+import { S, $, setStatus, showError } from './state.js?v=18';
+import { MODELS } from './config.js?v=18';
+import { handleMessage } from './session.js?v=18';
+import { startContext } from './cost.js?v=18';
+import { startMic, ensureMic } from './mic.js?v=18';
 
 const MAX_RECONNECT    = 10;      // 連續失敗幾次才放棄（約 1 分鐘）
 const SETUP_TIMEOUT_MS = 15000;   // 連線打開後超過這麼久還沒完成設定，視為斷線
+const STABLE_MS        = 10000;   // 接上後撐過這麼久才算穩定，失敗次數才歸零
+const STALL_BYTES      = 200000;  // 還沒送出去的聲音累積到這麼多（約 4～5 秒）
+const STALL_SECS       = 5;       // 而且連續這麼多秒都沒消化，視為網路卡住
 const EXTENDED = { contextWindowCompression: { slidingWindow: {} } };  // 模型若不支援會自動退回
 
 function buildConfig(useHandle) {
   const cfg = { ...S.currentConfig };
   if (!S.extendedOff) {
-    cfg.contextWindowCompression = EXTENDED.contextWindowCompression;
+    const model = MODELS[S.modelKey] || MODELS.translate;
+    cfg.contextWindowCompression = model.compression || EXTENDED.contextWindowCompression;
     cfg.sessionResumption = (useHandle && S.resumeHandle) ? { handle: S.resumeHandle } : {};
   }
   return cfg;
@@ -30,8 +35,8 @@ function onMessageFor(id) {
     if (id !== S.connId || !S.running) return;
     if (message.setupComplete) {
       S.setupOk = true;
+      S.setupAt = Date.now();
       S.everConnected = true;
-      S.reconnectAttempts = 0;
       setStatus('● 翻譯中', 'active');
       ensureMic();   // iPhone 從背景回來時，麥克風可能已被系統暫停
     }
@@ -64,11 +69,17 @@ function onCloseFor(id) {
       failAndStop('連線失敗' + (reason ? `：${reason}` : '（請確認 API Key 是否正確）'));
       return;
     }
-    // 接續碼可能失效：連續失敗 2 次就改開全新對話
-    if (!S.setupOk && S.reconnectAttempts >= 2) S.resumeHandle = null;
     reconnect('closed', true, reason);
   };
 }
+
+// 把 Google 的英文原因換成看得懂的說明；認不出來就照原文顯示
+const REASONS = [
+  [/quota|RESOURCE_EXHAUSTED|spend|billing/i,          'Google 額度用完或達到花費上限'],
+  [/API.?key|PERMISSION_DENIED|UNAUTHENTICATED/i,      'API Key 有問題'],
+  [/inactivity/i,                                      '太久沒有送出聲音'],
+];
+const reasonText = reason => REASONS.find(([pattern]) => pattern.test(reason))?.[1] || reason;
 
 function failAndStop(msg) {
   showError(msg);
@@ -98,9 +109,8 @@ function switchToNewModel() {
 export async function connectSession(useHandle) {
   const id = ++S.connId;
   S.setupOk = false;
-  // 換線：把上一條連線的 token 收進合計，新連線從 0 開始算
-  S.tokBaseIn  += S.connInTok;  S.connInTok  = 0;
-  S.tokBaseOut += S.connOutTok; S.connOutTok = 0;
+  // 沒帶接續碼＝全新對話，前文從 0 開始累積
+  startContext(!!(useHandle && S.resumeHandle && !S.extendedOff));
 
   // 看門狗：網路差時可能「連線打開了，但設定一直沒完成」，卡住就當成斷線處理
   setTimeout(() => {
@@ -115,6 +125,8 @@ export async function connectSession(useHandle) {
         if (id !== S.connId || !S.running || S.micStream) return;
         try { await startMic(); }
         catch (err) {
+          // 已經停止就不用處理；本來開得起來的話，由 watchMic 每隔幾秒再試，不停掉翻譯
+          if (!S.running || S.micOpened) return;
           showError('麥克風錯誤：' + err.message);
           setStatus('麥克風失敗', 'error');
           window.stopTranslation();
@@ -138,6 +150,10 @@ export async function connectSession(useHandle) {
 export async function reconnect(kind, useHandle, reason = '') {
   if (!S.running || !S.currentAi) return;
 
+  if (S.setupOk && Date.now() - S.setupAt >= STABLE_MS) S.reconnectAttempts = 0;
+  S.setupOk = false;
+  S.stallSecs = 0;
+
   const oldSession = S.liveSession;
   S.liveSession = null;              // 讓麥克風暫停送資料
   const myId = ++S.connId;           // 舊連線之後的通知全部作廢
@@ -145,13 +161,18 @@ export async function reconnect(kind, useHandle, reason = '') {
 
   let delay = 300;
   if (kind === 'closed') {
+    if (!reason && navigator.onLine === false) reason = '手機沒有網路';
     S.reconnectAttempts++;
     if (S.reconnectAttempts > MAX_RECONNECT) {
-      failAndStop(`連線中斷，自動重連 ${MAX_RECONNECT} 次都失敗` + (reason ? `：${reason}` : '，請檢查網路'));
+      const text = reasonText(reason);
+      const raw  = text === reason ? '' : `（${reason}）`;
+      failAndStop(`連線中斷，自動重連 ${MAX_RECONNECT} 次都失敗` + (reason ? `：${text}${raw}` : '，請檢查網路'));
       return;
     }
+    // 接續碼可能失效：連續失敗超過 2 次就改開全新對話
+    if (S.reconnectAttempts > 2) S.resumeHandle = null;
     delay = Math.min(500 * 2 ** (S.reconnectAttempts - 1), 8000);
-    setStatus(`斷線，自動重連中（第 ${S.reconnectAttempts} 次）…`, '');
+    setStatus(`斷線，自動重連中（第 ${S.reconnectAttempts} 次）…` + (reason ? `原因：${reasonText(reason).slice(0, 60)}` : ''), '');
   } else if (kind !== 'fallback') {
     setStatus('重連中…', '');
   }
@@ -171,4 +192,23 @@ export async function reconnect(kind, useHandle, reason = '') {
 export function hotswapReconnect() {
   S.resumeHandle = null;   // 刻意開新對話，舊接續碼不再使用
   return reconnect('hotswap', false);
+}
+
+// ── 主動換線：不等瀏覽器慢慢發現斷線 ──────────────────────────────────────
+// 手機回報沒網路：馬上進入重連；網路回來：不等下一輪，立刻接回
+window.addEventListener('offline', () => {
+  if (S.running && S.liveSession) reconnect('closed', true, '手機沒有網路');
+});
+window.addEventListener('online', () => {
+  if (!S.running || !S.everConnected) return;
+  S.reconnectAttempts = 0;
+  reconnect('online', true);
+});
+
+// 每秒檢查一次：看起來還連著，但聲音一直送不出去。
+// 只看「有沒有送出去」，不看有沒有字幕，所以安靜或唱歌時不會誤判
+export function watchUplink() {
+  const waiting = S.liveSession?.conn?.ws?.bufferedAmount || 0;
+  S.stallSecs   = waiting > STALL_BYTES ? S.stallSecs + 1 : 0;
+  if (S.running && S.stallSecs >= STALL_SECS) reconnect('closed', true, '聲音送不出去，網路可能卡住');
 }

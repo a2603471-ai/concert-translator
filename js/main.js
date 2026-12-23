@@ -1,14 +1,15 @@
 // 進入點：開始／停止翻譯
 
-import { GoogleGenAI } from 'https://esm.sh/@google/genai@2.32.0';
-import { S, $, setStatus, showError, hideError } from './state.js?v=17';
-import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=17';
-import './glossary-ai.js?v=17';
-import { initSettings } from './settings.js?v=17';
-import { clearAllHistory, initCaptionPrefs, loadUnsavedTranscript, logPendingCaption } from './captions.js?v=17';
-import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=17';
-import { connectSession, hotswapReconnect, reconnect } from './connection.js?v=17';
-import { stopMic } from './mic.js?v=17';
+import { GoogleGenAI } from './vendor/google-genai.js?v=18';
+import { S, $, setStatus, showError, hideError } from './state.js?v=18';
+import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=18';
+import './glossary-ai.js?v=18';
+import { initSettings } from './settings.js?v=18';
+import { clearAllHistory, initCaptionPrefs, loadUnsavedTranscript, logPendingCaption } from './captions.js?v=18';
+import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=18';
+import { connectSession, hotswapReconnect, reconnect, watchUplink } from './connection.js?v=18';
+import { stopMic, watchMic } from './mic.js?v=18';
+import { resetCost } from './cost.js?v=18';
 
 function showDownloadBtn(label) {
   $('downloadBtn').style.display = 'block';
@@ -25,6 +26,7 @@ window.onload = () => {
     S.transcriptDate = prev.date;
     showDownloadBtn(`下載上次逐字稿 ${prev.date}`);
   }
+  window.appReady?.();   // 通知 index.html：主程式載入成功
 };
 
 window.startTranslation = async function() {
@@ -70,14 +72,14 @@ window.startTranslation = async function() {
   clearTimeout(S.segFlushTimer); S.segFlushTimer = null;
   S.lastImmediateOriginal   = '';
   S.lastImmediateTranslated = '';
-  S.totalInputTok     = 0;
-  S.totalOutputTok    = 0;
-  S.tokBaseIn = S.tokBaseOut = S.connInTok = S.connOutTok = 0;
-  S.currentCostTwd    = 0;
+  resetCost();
   S.autoStoppedByCost = false;
   S.audioChunkCount   = 0;
   S.silentChunkCount  = 0;
   S.lastAudioLevel    = 0;
+  S.micOpened         = false;
+  S.micTries          = 0;
+  S.micRetryAt        = 0;
   S.lastInputAt       = 0;
   S.lastOutputAt      = 0;
   S.transcriptLog     = [];
@@ -90,7 +92,7 @@ window.startTranslation = async function() {
   S.pausedAt          = 0;
   S.lastErrorMsg      = '';
   S.sessionStart      = Date.now();
-  startTimer();
+  startTimer([watchMic, watchUplink]);
   await requestWakeLock();
 
   startHotswap();
@@ -157,7 +159,9 @@ window.resumeTranslation = async function() {
   S.running           = true;
   S.reconnectAttempts = 0;
   S.lastOutputAt      = 0;
-  startTimer();
+  S.micTries          = 0;
+  S.micRetryAt        = 0;
+  startTimer([watchMic, watchUplink]);
   startHotswap();
   requestWakeLock();
   await reconnect('resume', true);

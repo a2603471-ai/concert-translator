@@ -104,6 +104,7 @@
       padding: 4px 0 6px; line-height: 1.6;
     }
     .status-lights .warn { color: #ff9f0a; }
+    .model-cost-note { font-size: 0.78rem; color: #ff9f0a; line-height: 1.5; margin-bottom: 8px; }
 
     .error-box {
       background: #2a0f0f; border: 1px solid #7f1d1d; border-radius: 10px;

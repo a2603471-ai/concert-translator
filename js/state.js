@@ -38,8 +38,7 @@ export const S = {
   transHistQueue: [],
 
   // 逐字稿、熱切換
-  transcriptLog:     [],   // { time, orig, trans }
-  transcriptDate:    '',
+  transcript:        null,   // 這一場：{ id, date, start, downloaded, entries: [{ time, orig, trans }] }，見 transcript.js
   targetLang:        'zh-Hant',
   modelKey:          'translate',   // 'translate'、舊版 'translate35' 或備援 'live'，見 config.js MODELS
   hotswapTimer:      null,

@@ -1,31 +1,23 @@
 // 進入點：開始／停止翻譯
 
-import { GoogleGenAI } from './vendor/google-genai.js?v=18';
-import { S, $, setStatus, showError, hideError } from './state.js?v=18';
-import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=18';
-import './glossary-ai.js?v=18';
-import { initSettings } from './settings.js?v=18';
-import { clearAllHistory, initCaptionPrefs, loadUnsavedTranscript, logPendingCaption } from './captions.js?v=18';
-import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=18';
-import { connectSession, hotswapReconnect, reconnect, watchUplink } from './connection.js?v=18';
-import { stopMic, watchMic } from './mic.js?v=18';
-import { resetCost } from './cost.js?v=18';
-
-function showDownloadBtn(label) {
-  $('downloadBtn').style.display = 'block';
-  $('downloadBtn').textContent = `⬇ ${label}（${S.transcriptLog.length} 段）`;
-}
+import { GoogleGenAI } from './vendor/google-genai.js?v=19';
+import { S, $, setStatus, showError, hideError } from './state.js?v=19';
+import { BACKUP_MODEL_PREFIX, SOURCE_LANG_HINT } from './config.js?v=19';
+import './glossary-ai.js?v=19';
+import { initSettings } from './settings.js?v=19';
+import { clearAllHistory, initCaptionPrefs, logPendingCaption } from './captions.js?v=19';
+import { beginTranscript, confirmNewTranscript, moveOldTranscript, renderTranscriptList } from './transcript.js?v=19';
+import { startTimer, stopTimer, requestWakeLock, releaseWakeLock } from './session.js?v=19';
+import { connectSession, hotswapReconnect, reconnect, watchUplink } from './connection.js?v=19';
+import { stopMic, watchMic } from './mic.js?v=19';
+import { resetCost } from './cost.js?v=19';
 
 window.onload = () => {
   initSettings();
   initCaptionPrefs();
-  // 上次翻譯途中當機／誤關網頁：把沒下載的逐字稿救回來
-  const prev = loadUnsavedTranscript();
-  if (prev) {
-    S.transcriptLog  = prev.entries;
-    S.transcriptDate = prev.date;
-    showDownloadBtn(`下載上次逐字稿 ${prev.date}`);
-  }
+  // 列出最近幾場逐字稿；翻譯途中當機／誤關網頁的那場也在裡面
+  moveOldTranscript();
+  renderTranscriptList();
   window.appReady?.();   // 通知 index.html：主程式載入成功
 };
 
@@ -33,12 +25,7 @@ window.startTranslation = async function() {
   const apiKey = $('apiKey').value.trim();
   if (!apiKey) { setStatus('請先填入 Gemini API Key', 'error'); return; }
 
-  const prev = loadUnsavedTranscript();
-  if (prev && confirm(`上次的逐字稿（${prev.entries.length} 段）還沒下載，開始後會被新的取代。\n要先下載嗎？`)) {
-    S.transcriptLog  = prev.entries;
-    S.transcriptDate = prev.date;
-    window.downloadTranscript();
-  }
+  if (!confirmNewTranscript()) return;
 
   const sourceLang  = $('sourceLang').value;
   const targetLang  = $('targetLang').value;
@@ -51,7 +38,6 @@ window.startTranslation = async function() {
 
   $('startBtn').style.display    = 'none';
   $('stopBtn').style.display     = 'block';
-  $('downloadBtn').style.display = 'none';
   $('artistPreset').disabled     = true;
   $('captions').style.display    = 'block';
   document.body.classList.add('live');   // 收起設定，字幕佔滿畫面
@@ -82,8 +68,7 @@ window.startTranslation = async function() {
   S.micRetryAt        = 0;
   S.lastInputAt       = 0;
   S.lastOutputAt      = 0;
-  S.transcriptLog     = [];
-  S.transcriptDate    = new Date().toLocaleDateString('zh-TW');
+  beginTranscript();
   S.setupOk          = false;
   S.everConnected     = false;
   S.extendedOff       = false;
@@ -179,7 +164,7 @@ window.stopTranslation = function() {
   $('stopBtn').style.display  = 'none';
   $('artistPreset').disabled  = false;
 
-  if (S.transcriptLog.length > 0) showDownloadBtn('下載逐字稿');
+  renderTranscriptList();
 
   if (wasPaused) hideError();
   if (wasPaused || !$('status').className.includes('error')) setStatus('已停止');

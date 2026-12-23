@@ -1,36 +1,8 @@
-// 字幕顯示：目前句、歷史佇列、分句收句、逐字稿紀錄與下載
+// 字幕顯示：目前句、歷史佇列、分句收句（逐字稿存檔與下載在 transcript.js）
 
-import { S, $ } from './state.js?v=18';
-import { STABLE_FLUSH_MS, PUNCT_FLUSH_MS, MAX_HIST_SIZE } from './config.js?v=18';
-
-const nowTime = () =>
-  new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-// ── 逐字稿（每記一段就暫存到瀏覽器，當機或誤關網頁也救得回來）────────────
-const AUTOSAVE_KEY = 'transcript_autosave';
-
-export function logTranscript(orig, trans) {
-  S.transcriptLog.push({ time: nowTime(), orig, trans });
-  saveTranscript(false);
-}
-
-function saveTranscript(downloaded) {
-  try {
-    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
-      date: S.transcriptDate || new Date().toLocaleDateString('zh-TW'),
-      downloaded,
-      entries: S.transcriptLog,
-    }));
-  } catch (_) {}   // 容量滿或無痕模式：暫存失敗不影響翻譯
-}
-
-// 讀回上次「還沒下載」的逐字稿；沒有就回傳 null
-export function loadUnsavedTranscript() {
-  try {
-    const d = JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null');
-    return (d && !d.downloaded && d.entries?.length) ? d : null;
-  } catch { return null; }
-}
+import { S, $ } from './state.js?v=19';
+import { STABLE_FLUSH_MS, PUNCT_FLUSH_MS, MAX_HIST_SIZE } from './config.js?v=19';
+import { logTranscript } from './transcript.js?v=19';
 
 // 停止時把畫面上還沒收進逐字稿的最後一句補記
 export function logPendingCaption() {
@@ -174,24 +146,3 @@ export function updateImmediateCaption(type, nextText) {
   if (isOrig) S.lastImmediateOriginal   = nextText;
   else        S.lastImmediateTranslated = nextText;
 }
-
-// ── 下載逐字稿 ────────────────────────────────────────────────────────────
-window.downloadTranscript = function() {
-  if (S.transcriptLog.length === 0) return;
-  const date = S.transcriptDate || new Date().toLocaleDateString('zh-TW');
-  const lines = [`演唱會即時翻譯逐字稿`, `日期：${date}`, `共 ${S.transcriptLog.length} 段`, '', ''];
-  for (const entry of S.transcriptLog) {
-    lines.push(`[${entry.time}]`);
-    if (entry.orig) lines.push(`原文：${entry.orig}`);
-    lines.push(`翻譯：${entry.trans}`);
-    lines.push('');
-  }
-  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  a.href     = url;
-  a.download = `逐字稿_${date.replace(/\//g, '-')}.txt`;
-  a.click();
-  URL.revokeObjectURL(url);
-  saveTranscript(true);
-};

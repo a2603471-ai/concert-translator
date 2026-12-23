@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>🎤 演唱會即時翻譯</title>
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
 </head>
 <body>
 <div class="container">
@@ -181,8 +181,7 @@
 
   <button class="btn btn-start" id="startBtn" onclick="startTranslation()">▶ 開始翻譯</button>
   <button class="btn btn-stop"  id="stopBtn"  onclick="stopTranslation()" style="display:none">■ 停止</button>
-  <button class="btn btn-download" id="downloadBtn" onclick="downloadTranscript()" style="display:none">⬇ 下載逐字稿</button>
-
+  <div id="transcriptList"></div>
 
   <div class="status" id="status">準備就緒</div>
   <div class="cost-line" id="costLine">本次消耗：<span class="cost-val" id="costDisplay">計算中…</span><br>（以付費價格估算；免費額度內不收費，實際以 AI Studio 帳單為準）</div>
@@ -247,6 +246,6 @@
   var timer = setTimeout(stillLoading, 12000);
 })();
 </script>
-<script type="module" src="js/main.js?v=18" onerror="appLoadFailed()"></script>
+<script type="module" src="js/main.js?v=19" onerror="appLoadFailed()"></script>
 </body>
 </html>

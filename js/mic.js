@@ -1,6 +1,6 @@
 // 麥克風：收音 → 轉成 16kHz PCM → 送給 Gemini；中斷時自動恢復
 
-import { S, $, showError, hideError } from './state.js?v=18';
+import { S, $, showError, hideError } from './state.js?v=19';
 
 const STALE_MS     = 2000;    // 這麼久沒有新聲音進來，就當成麥克風中斷（正常每秒約 20 次）
 const RETRY_MS     = 3000;    // 恢復失敗後隔多久再試；每次加倍
